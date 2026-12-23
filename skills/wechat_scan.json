@@ -1,0 +1,21 @@
+{
+  "name": "wechat_scan",
+  "description": "一键打开微信扫一扫",
+  "params": {},
+  "steps": [
+    {
+      "op": "deeplink",
+      "target": "wechat:scan"
+    },
+    {
+      "op": "wait_text",
+      "text": "扫",
+      "timeout": 4.0,
+      "via": "auto",
+      "optional": true
+    }
+  ],
+  "anchors": {
+    "end_expect": []
+  }
+}

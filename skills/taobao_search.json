@@ -1,0 +1,29 @@
+{
+  "name": "taobao_search",
+  "description": "淘宝直接搜索关键词并验证结果页",
+  "params": {
+    "query": {
+      "required": true,
+      "description": "搜索关键词"
+    }
+  },
+  "steps": [
+    {
+      "op": "deeplink",
+      "target": "taobao:search",
+      "query": "{query}"
+    },
+    {
+      "op": "wait_text",
+      "text": "{query}",
+      "timeout": 5.0,
+      "via": "auto",
+      "optional": true
+    }
+  ],
+  "anchors": {
+    "end_expect": [
+      "{query}"
+    ]
+  }
+}

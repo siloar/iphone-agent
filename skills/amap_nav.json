@@ -1,0 +1,29 @@
+{
+  "name": "amap_nav",
+  "description": "高德地图一键导航到指定目的地",
+  "params": {
+    "destination": {
+      "required": true,
+      "description": "目的地名称或地址"
+    }
+  },
+  "steps": [
+    {
+      "op": "deeplink",
+      "target": "amap:nav",
+      "query": "{destination}"
+    },
+    {
+      "op": "wait_text",
+      "text": "{destination}",
+      "timeout": 5.0,
+      "via": "auto",
+      "optional": true
+    }
+  ],
+  "anchors": {
+    "end_expect": [
+      "{destination}"
+    ]
+  }
+}

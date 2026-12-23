@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.iphone-agent.live</string>
+<key>CFBundleName</key><string>iPhone Agent</string>
+<key>CFBundleDisplayName</key><string>iPhone Agent</string>
+<key>CFBundleExecutable</key><string>iphone-agent</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.0</string>
+<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>NSMicrophoneUsageDescription</key><string>只在开启语音期间聆听 iPhone 操作指令，可随时说停或按 Esc。</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>使用本机简体中文听写识别任务、停止和改口指令。</string>
+</dict></plist>

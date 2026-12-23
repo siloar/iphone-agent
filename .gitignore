@@ -1,0 +1,22 @@
+.scratch/
+outputs/
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+.env
+.env.*
+!.env.example
+bin/iphone-agent
+bin/iPhone Agent.app/
+bin/iphone-vision
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+.build/
+
+# Personal one-off home-screen/migration scripts (contain local app lists / Team ID)
+src/apply_cfgutil.py
+src/organize_home.py
+src/rebind_apps.py

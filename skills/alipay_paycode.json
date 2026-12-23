@@ -1,0 +1,21 @@
+{
+  "name": "alipay_paycode",
+  "description": "一键打开支付宝付款码",
+  "params": {},
+  "steps": [
+    {
+      "op": "deeplink",
+      "target": "alipay:pay"
+    },
+    {
+      "op": "wait_text",
+      "text": "付",
+      "timeout": 4.0,
+      "via": "auto",
+      "optional": true
+    }
+  ],
+  "anchors": {
+    "end_expect": []
+  }
+}

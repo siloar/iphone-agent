@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iPhone Agent Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b82f6'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Crect x='7.5' y='4' width='9' height='16' rx='2.2' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cline x1='10.5' y1='6.5' x2='13.5' y2='6.5' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261219-5" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2" width="12" height="20" rx="3.2" />
+              <line x1="10" y1="5" x2="14" y2="5" />
+              <circle cx="12" cy="18.2" r="0.6" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="brand-title">iPhone Agent</span>
+          <span class="brand-badge">Studio</span>
+        </div>
+
+        <div class="status-pill" id="statusPill" data-state="standby" title="当前真机后端连接状态">
+          <span class="status-dot"></span>
+          <span id="statusText">Standby</span>
+        </div>
+
+        <div class="segmented segmented-sm" id="backendSelector" role="radiogroup" aria-label="执行后端">
+          <button type="button" class="seg-btn active" data-backend="auto">Auto</button>
+          <button type="button" class="seg-btn" data-backend="wda">WDA</button>
+          <button type="button" class="seg-btn" data-backend="mirror">Mirror</button>
+        </div>
+      </div>
+
+      <button type="button" class="omni-trigger" id="cmdkTrigger" aria-label="打开命令面板">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <span class="omni-placeholder">搜索应用、深链、技能，或直接输入自然语言…</span>
+        <kbd class="kbd">⌘K</kbd>
+      </button>
+
+      <div class="topbar-right">
+        <div class="telemetry-strip">
+          <div class="metric-pill" title="最近操作往返延迟">
+            <span class="metric-label">RTT</span>
+            <span class="metric-val tabular" id="metricRtt">--</span>
+          </div>
+          <div class="metric-pill" title="Apple Vision OCR 耗时">
+            <span class="metric-label">OCR</span>
+            <span class="metric-val tabular" id="metricOcr">--</span>
+          </div>
+          <div class="metric-pill" title="实时投屏帧率">
+            <span class="metric-label">FPS</span>
+            <span class="metric-val tabular" id="metricFps">--</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-danger-soft btn-xs" id="haltTask" type="button" title="停止后续手机操作">停止任务</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnStartWda" title="启动 Fast WDA">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+              <path d="M8 5.5v13l10-6.5z" />
+            </svg>
+            <span>启动</span>
+          </button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnStopWda" title="停止 WDA 并清除 Automation Running 遮罩">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+            <span>释放手机</span>
+          </button>
+          <button type="button" class="icon-btn" id="btnTheme" title="切换深色 / 浅色主题" aria-label="切换主题">
+            <svg id="iconThemeSun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg id="iconThemeMoon" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Dock: Device Deck & Quick Launch -->
+      <aside class="left-dock" aria-label="设备控制台">
+        <section class="panel device-card">
+          <div class="device-head">
+            <div>
+              <div class="device-name-row">
+                <span class="device-name" id="devName">iPhone</span>
+                <span class="transport-badge" id="devTransport">-</span>
+              </div>
+              <div class="device-meta" id="devModel">正在读取设备信息…</div>
+            </div>
+            <button type="button" class="icon-btn icon-btn-xs" id="btnRefreshDevice" title="刷新设备信息 (零 WDA)">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                <polyline points="21 3 21 8 16 8" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="battery-block">
+            <div class="battery-row">
+              <span class="battery-label">
+                <svg id="batteryBolt" class="bolt hidden" viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+                  <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+                </svg>
+                <span id="devIos">iOS --</span>
+              </span>
+              <span class="battery-pct tabular" id="devBatteryPct">--%</span>
+            </div>
+            <div class="battery-track">
+              <div class="battery-fill" id="devBatteryFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="device-foot">
+            <span class="screen-dim tabular" id="devScreenDim">420×912</span>
+            <div class="device-foot-actions">
+              <button type="button" class="keep-awake-pill" id="btnKeepAwake" aria-pressed="false" title="防锁屏已关闭">
+                <span class="ka-dot"></span>
+                <span id="keepAwakeLabel">防锁屏: 关</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btnBench">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 14l4-4" />
+                  <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+                </svg>
+                <span>测速</span>
+              </button>
+            </div>
+          </div>
+          <div class="bench-summary hidden" id="benchSummary"></div>
+        </section>
+
+        <section class="panel quick-grid-panel">
+          <div class="panel-header">
+            <span class="panel-title">L0 零点击直达</span>
+          </div>
+          <div class="quick-grid" id="quickGrid"></div>
+        </section>
+
+        <section class="panel apps-panel">
+          <div class="panel-header">
+            <span class="panel-title">应用启动器 <span class="count-badge tabular" id="appCount">0</span></span>
+            <button type="button" class="icon-btn icon-btn-xs" id="btnRefreshApps" title="刷新已安装应用列表">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                <polyline points="21 3 21 8 16 8" />
+              </svg>
+            </button>
+          </div>
+          <div class="input-wrap">
+            <input type="search" id="appSearch" class="input input-sm" placeholder="筛选应用或 Bundle ID…" autocomplete="off" />
+          </div>
+          <div class="apps-list" id="appsList"></div>
+        </section>
+      </aside>
+
+      <!-- Centerpiece: Hardware-Bezel Live iPhone Viewport -->
+      <section class="stage" aria-label="实时真机画面">
+        <div class="stage-toolbar">
+          <div class="segmented segmented-sm" id="overlayModeSeg" role="radiogroup" aria-label="画面叠加层">
+            <button type="button" class="seg-btn active" data-overlay="none">无叠加</button>
+            <button type="button" class="seg-btn" data-overlay="ocr">OCR 框选</button>
+            <button type="button" class="seg-btn" data-overlay="tree">UI 控件树</button>
+          </div>
+
+          <button type="button" class="btn btn-ghost btn-xs hidden" id="btnOcrSpeed" title="切换 Apple Vision OCR 模式">
+            <span id="ocrSpeedLabel">精准中文</span>
+          </button>
+
+          <button type="button" class="icon-btn icon-btn-xs" id="btnRefreshOverlay" title="重新采集当前画面叠加层">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+              <polyline points="21 3 21 8 16 8" />
+            </svg>
+          </button>
+
+          <div class="stage-toolbar-spacer"></div>
+
+          <span class="coord-readout tabular" id="coordReadout">x: --  y: --</span>
+          <button type="button" class="stream-badge" id="btnToggleStream" title="暂停 / 恢复实时画面">
+            <span class="stream-dot" id="streamDot"></span>
+            <span id="streamLabel">Live</span>
+          </button>
+        </div>
+
+        <div class="phone-stage-inner">
+          <div class="phone-assembly">
+            <div class="phone-frame" id="phoneFrame">
+              <div class="phone-screen" id="phoneScreen" tabindex="0" aria-label="iPhone 交互屏幕，可点击、长按、拖拽滑动、滚轮与键盘输入">
+                <div class="dynamic-island" aria-hidden="true"></div>
+                <img id="screenImg" class="screen-img hidden" alt="iPhone 实时画面" draggable="false" />
+                <svg id="overlaySvg" class="overlay-svg" viewBox="0 0 420 912" preserveAspectRatio="none"></svg>
+                <div id="rippleLayer" class="ripple-layer" aria-hidden="true"></div>
+
+                <div class="screen-empty" id="screenEmpty">
+                  <div class="screen-empty-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="6" y="2" width="12" height="20" rx="3.2" />
+                      <line x1="10" y1="18" x2="14" y2="18" />
+                    </svg>
+                  </div>
+                  <div class="screen-empty-title" id="screenEmptyTitle">等待真机画面</div>
+                  <div class="screen-empty-sub">点击右上角「启动」接入 Fast WDA，或切换到 Mirror 零遮罩镜像模式</div>
+                  <div class="screen-empty-actions">
+                    <button type="button" class="btn btn-primary btn-xs" id="btnEmptyStart">启动 Fast WDA</button>
+                    <button type="button" class="btn btn-ghost btn-xs" id="btnEmptyMirror">检查镜像</button>
+                  </div>
+                </div>
+
+                <div id="overlayTooltip" class="overlay-tooltip hidden"></div>
+              </div>
+            </div>
+
+            <!-- Floating Hardware Side Rail -->
+            <div class="hw-rail" aria-label="硬件控制栏">
+              <button type="button" class="rail-btn" data-hw="home" title="回到桌面 (Home)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 10.5L12 3l9 7.5" />
+                  <path d="M5 9.5V20h14V9.5" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="back" title="返回手势 (左缘右滑)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="switcher" title="多任务 / Spotlight">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="5" width="7" height="14" rx="1.8" />
+                  <rect x="13" y="5" width="7" height="14" rx="1.8" />
+                </svg>
+              </button>
+              <span class="rail-sep"></span>
+              <button type="button" class="rail-btn" data-hw="screenshot" title="截屏并下载">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="volumeUp" title="音量 +">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="17" y1="9" x2="17" y2="15" />
+                  <line x1="14" y1="12" x2="20" y2="12" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="volumeDown" title="音量 -">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="14" y1="12" x2="20" y2="12" />
+                </svg>
+              </button>
+              <span class="rail-sep"></span>
+              <button type="button" class="rail-btn" data-hw="lock" title="锁屏">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="unlock" title="解锁">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 7.6-1.6" />
+                </svg>
+              </button>
+              <button type="button" class="rail-btn" data-hw="stream" title="播放 / 暂停画面">
+                <svg id="railStreamPause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+                <svg id="railStreamPlay" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <path d="M7 5v14l11-7z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="stage-hint">单击点击 · 长按 450ms · 拖拽滑动 · 滚轮滚动 · Shift+单击框选写入 DSL · 聚焦可直接键入</div>
+        </div>
+      </section>
+
+      <!-- Right Pro Workspace -->
+      <aside class="right-pane" aria-label="专业工作台">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="skills">技能</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="inspector">感知</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="pipeline">流水线</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="agent">本地 Agent</button>
+        </div>
+
+        <!-- Tab 1: Skills Studio -->
+        <div class="tab-panel active" id="tab-skills">
+          <div class="recorder-card" id="recorderCard">
+            <div class="recorder-head">
+              <div class="recorder-status">
+                <span class="rec-dot" id="recDot"></span>
+                <span id="recTitle">轨迹录制器</span>
+                <span class="count-badge tabular" id="recCount">0 步</span>
+              </div>
+              <div class="recorder-btns">
+                <button type="button" class="btn btn-record btn-xs" id="btnRecToggle">开始录制</button>
+                <button type="button" class="btn btn-ghost btn-xs hidden" id="btnRecCompileToggle">编译为技能</button>
+              </div>
+            </div>
+
+            <div class="rec-chips hidden" id="recChips"></div>
+
+            <form class="compile-form hidden" id="compileForm">
+              <div class="form-row-2">
+                <label class="field">
+                  <span>技能名称</span>
+                  <input type="text" id="compileName" class="input input-sm" placeholder="如：amap_home" required />
+                </label>
+                <label class="field">
+                  <span>结束预期文字 (可选)</span>
+                  <input type="text" id="compileExpect" class="input input-sm" placeholder="如：导航" />
+                </label>
+              </div>
+              <label class="field">
+                <span>技能描述</span>
+                <input type="text" id="compileDesc" class="input input-sm" placeholder="一键执行此录制流程" />
+              </label>
+              <div class="param-extract-wrap">
+                <div class="field-label-row">
+                  <span>参数泛化 (值 → 参数名)</span>
+                  <button type="button" class="btn-link" id="btnAddParamMap">+ 添加</button>
+                </div>
+                <div id="paramMapList" class="param-map-list"></div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-xs">编译并保存 0-LLM 技能</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnCancelCompile">收起</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="section-toolbar">
+            <input type="search" id="skillSearch" class="input input-sm" placeholder="搜索已编译技能…" autocomplete="off" />
+            <button type="button" class="icon-btn icon-btn-xs" id="btnRefreshSkills" title="刷新技能库">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                <polyline points="21 3 21 8 16 8" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="skills-list" id="skillsList"></div>
+        </div>
+
+        <!-- Tab 2: Live Inspector -->
+        <div class="tab-panel" id="tab-inspector">
+          <div class="inspector-controls">
+            <div class="segmented segmented-sm" id="inspectorModeSeg">
+              <button type="button" class="seg-btn active" data-inspector="ocr">Apple Vision OCR</button>
+              <button type="button" class="seg-btn" data-inspector="tree">原生 UI 控件树</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" id="btnInspectorCapture">刷新采集</button>
+          </div>
+
+          <div class="inspector-subbar">
+            <label class="toggle-chip" id="ocrFastToggleWrap">
+              <input type="checkbox" id="chkOcrFast" />
+              <span>极速 7ms 模式</span>
+            </label>
+            <span class="meta-pill tabular" id="inspectorMeta">未采集</span>
+            <span class="meta-pill app-pill hidden" id="inspectorAppPill"></span>
+          </div>
+
+          <div class="input-wrap">
+            <input type="search" id="inspectorFilter" class="input input-sm" placeholder="过滤文字、控件类型或标签…" autocomplete="off" />
+          </div>
+
+          <div class="inspector-list" id="inspectorList">
+            <div class="empty-hint">点击「刷新采集」或在画面上方开启叠加层以透视当前屏幕</div>
+          </div>
+        </div>
+
+        <!-- Tab 3: DSL Pipeline & Zero-WDA Files -->
+        <div class="tab-panel" id="tab-pipeline">
+          <section class="sub-section">
+            <div class="panel-header">
+              <span class="panel-title">DSL 原子流水线</span>
+              <div class="preset-chips" id="dslPresets">
+                <button type="button" class="chip" data-preset="home">回桌面</button>
+                <button type="button" class="chip" data-preset="settings">开设置</button>
+                <button type="button" class="chip" data-preset="scroll">下拉浏览</button>
+              </div>
+            </div>
+            <textarea id="dslEditor" class="dsl-editor" spellcheck="false" placeholder="# 每行或分号分隔一条指令，例如：&#10;open 设置&#10;sleep 250&#10;tap-text 通用&#10;tree"></textarea>
+            <div class="dsl-actions">
+              <button type="button" class="btn btn-primary btn-xs" id="btnRunDsl">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                  <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+                </svg>
+                <span>机上原子执行</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btnClearDsl">清空</button>
+              <span class="meta-pill tabular hidden" id="dslTotalMs"></span>
+            </div>
+            <div class="waterfall hidden" id="dslWaterfall"></div>
+          </section>
+
+          <section class="sub-section files-section">
+            <div class="panel-header">
+              <span class="panel-title">免 WDA 文件浏览器</span>
+              <button type="button" class="icon-btn icon-btn-xs" id="btnRefreshFiles" title="刷新目录">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                  <polyline points="21 3 21 8 16 8" />
+                </svg>
+              </button>
+            </div>
+            <div class="breadcrumbs" id="fileBreadcrumbs"></div>
+            <div class="files-list" id="filesList"></div>
+          </section>
+        </div>
+
+        <!-- Tab 4: Local Autonomous Agent (RTX 5090 SGLang) -->
+        <div class="tab-panel" id="tab-agent">
+          <section class="sub-section agent-card">
+            <div class="panel-header">
+              <span class="panel-title">模型服务</span>
+              <span class="agent-conn-pill" id="agentConnPill" data-state="idle">
+                <span class="agent-conn-dot"></span>
+                <span id="agentConnText">未配置</span>
+              </span>
+            </div>
+
+            <div class="agent-form-grid">
+              <label class="field">
+                <span>服务地址 (Base URL)</span>
+                <input type="url" id="agentBaseUrl" class="input input-sm mono-input" placeholder="http://192.168.x.x:30000/v1" autocomplete="off" spellcheck="false" />
+              </label>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span id="agentApiKeyLabel">API Key (可选)</span>
+                  <input type="password" id="agentApiKey" class="input input-sm mono-input" placeholder="留空则无鉴权" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>模型 (自动填充)</span>
+                  <input type="text" id="agentModel" class="input input-sm mono-input" list="agentModelList" placeholder="Qwen4-35B-A3B" autocomplete="off" spellcheck="false" />
+                  <datalist id="agentModelList"></datalist>
+                </label>
+              </div>
+
+              <div class="agent-options-row">
+                <div class="agent-opt-group">
+                  <span class="agent-opt-label">视觉读图</span>
+                  <div class="segmented segmented-xs" id="agentVisionSeg" role="radiogroup" aria-label="视觉读图模式">
+                    <button type="button" class="seg-btn active" data-vision="auto">Auto</button>
+                    <button type="button" class="seg-btn" data-vision="on">开</button>
+                    <button type="button" class="seg-btn" data-vision="off">关</button>
+                  </div>
+                </div>
+                <label class="toggle-chip" title="默认关闭以实现 0.5–1s 极速响应">
+                  <input type="checkbox" id="agentThinking" />
+                  <span>思考模式</span>
+                </label>
+              </div>
+
+              <div class="agent-conn-actions">
+                <button type="button" class="btn btn-ghost btn-xs" id="btnAgentTest">测试并保存连接</button>
+                <span class="meta-pill tabular hidden" id="agentConnMeta"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="sub-section agent-card agent-session-card">
+            <div class="panel-header">
+              <span class="panel-title">对话上下文</span>
+              <span class="meta-pill tabular" id="agentCtxBadge">ctx: 0</span>
+            </div>
+            <div class="agent-session-row">
+              <select id="agentSessionSelect" class="input input-sm agent-session-select" aria-label="选择持久化会话">
+                <option value="">(新对话)</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-xs" id="btnAgentNewSession" title="新建空白会话">+ 新对话</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btnAgentCompact" title="压缩旧对话为摘要，保留最近 4 轮">压缩</button>
+              <button type="button" class="icon-btn icon-btn-xs" id="btnAgentDeleteSession" title="删除当前持久化会话" aria-label="删除会话">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
+          </section>
+
+          <section class="sub-section agent-card">
+            <div class="panel-header">
+              <span class="panel-title">自主任务启动</span>
+              <div class="segmented segmented-xs" id="agentModeSeg" role="radiogroup" aria-label="Agent 模式">
+                <button type="button" class="seg-btn active" data-mode="general">📱 通用</button>
+                <button type="button" class="seg-btn" data-mode="jcc">🎮 金铲铲</button>
+              </div>
+            </div>
+
+            <div class="preset-chips agent-presets" id="agentPresets">
+              <button type="button" class="chip" data-goal="打一把金铲铲标准匹配，只玩休闲匹配，不碰排位/商城/充值" data-mode="jcc">打金铲铲匹配</button>
+              <button type="button" class="chip" data-goal="打开小红书搜索 AI 最新动态并浏览前 3 条笔记" data-mode="general">小红书搜 AI</button>
+              <button type="button" class="chip" data-goal="打开相册查看最近拍摄的照片并整理待清理清单" data-mode="general">清理相册</button>
+            </div>
+
+            <textarea id="agentGoal" class="dsl-editor agent-goal-input" spellcheck="false" placeholder="输入自主任务目标，例如：打开高德地图导航到虹桥站 / 打一把金铲铲匹配…"></textarea>
+
+            <div class="agent-run-row">
+              <label class="agent-steps-wrap" title="最大执行步数">
+                <span>步数</span>
+                <input type="number" id="agentMaxSteps" class="input input-sm tabular agent-steps-input" min="1" max="500" value="120" />
+              </label>
+              <button type="button" class="btn btn-primary btn-xs agent-start-btn" id="btnAgentStart">▶ 启动本地 Agent</button>
+              <button type="button" class="btn btn-danger-soft btn-xs" id="btnAgentStop" disabled>■ 急停</button>
+            </div>
+          </section>
+
+          <section class="sub-section agent-telemetry-section">
+            <div class="panel-header">
+              <span class="panel-title">实时推理与动作瀑布流</span>
+              <span class="meta-pill tabular" id="agentStateBadge">idle</span>
+            </div>
+
+            <div class="agent-kpi-grid">
+              <div class="agent-kpi">
+                <span class="agent-kpi-label">感知</span>
+                <span class="agent-kpi-val tabular" id="agentKpiPerceive">--</span>
+              </div>
+              <div class="agent-kpi">
+                <span class="agent-kpi-label">推理</span>
+                <span class="agent-kpi-val tabular" id="agentKpiLlm">--</span>
+              </div>
+              <div class="agent-kpi">
+                <span class="agent-kpi-label">执行</span>
+                <span class="agent-kpi-val tabular" id="agentKpiAct">--</span>
+              </div>
+              <div class="agent-kpi">
+                <span class="agent-kpi-label">tok/s</span>
+                <span class="agent-kpi-val tabular" id="agentKpiTps">--</span>
+              </div>
+              <div class="agent-kpi">
+                <span class="agent-kpi-label">步数</span>
+                <span class="agent-kpi-val tabular" id="agentKpiStep">0</span>
+              </div>
+            </div>
+
+            <div class="agent-error-banner hidden" id="agentErrorBanner"></div>
+
+            <div class="agent-timeline" id="agentTimeline">
+              <div class="empty-hint">配置 SGLang 地址并启动任务后，每步思考、批量动作与耗时将实时显示在这里</div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Collapsible Activity & Telemetry Drawer -->
+    <footer class="log-drawer" id="logDrawer" data-open="false">
+      <div class="log-drawer-bar" id="logDrawerToggle">
+        <div class="log-bar-left">
+          <svg class="chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+          <span class="log-bar-title">执行日志</span>
+          <span class="count-badge tabular" id="logCount">0</span>
+          <span class="log-latest" id="logLatest">就绪</span>
+        </div>
+        <div class="log-bar-right">
+          <button type="button" class="btn btn-ghost btn-xs" id="btnClearLog">清空</button>
+        </div>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </footer>
+  </div>
+
+  <!-- Cmd+K Raycast-Style Command Palette -->
+  <div class="modal-backdrop hidden" id="cmdkModal" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="cmdk-dialog">
+      <div class="cmdk-input-row">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" id="cmdkInput" class="cmdk-input" placeholder="输入自然语言（如：导航去虹桥站 / 淘宝搜耳机）或搜索应用、技能、深链…" autocomplete="off" spellcheck="false" />
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <div class="cmdk-list" id="cmdkList"></div>
+      <div class="cmdk-footer">
+        <span><kbd class="kbd kbd-xs">↑↓</kbd> 选择</span>
+        <span><kbd class="kbd kbd-xs">↵</kbd> 执行</span>
+        <span><kbd class="kbd kbd-xs">ESC</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div class="modal-backdrop hidden" id="previewModal" role="dialog" aria-modal="true" aria-label="文件预览">
+    <div class="preview-dialog">
+      <div class="preview-head">
+        <div>
+          <div class="preview-title" id="previewTitle">-</div>
+          <div class="preview-meta" id="previewMeta">-</div>
+        </div>
+        <div class="preview-actions">
+          <a class="btn btn-primary btn-xs" id="previewDownload" download>保存到 Mac</a>
+          <button type="button" class="icon-btn icon-btn-xs" id="btnClosePreview" aria-label="关闭预览">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="preview-stage">
+        <img id="previewImg" alt="设备文件预览" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/assets/app.js?v=20261219-5"></script>
+</body>
+</html>
